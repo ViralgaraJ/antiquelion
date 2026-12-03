@@ -39,6 +39,7 @@ require $THEME . 'inc.pwa.php';
 require $THEME . 'inc.assets.php';
 require $THEME . 'inc.stats.php';
 require $THEME . 'inc.recent.php';
+require $THEME . 'inc.share.php';
 
 /* ---------- Tiny test runner ---------- */
 $fails = 0; $count = 0;
@@ -162,6 +163,31 @@ $_COOKIE[ANTIQUE_RECENT_COOKIE] = 'abc,0,-1';
 check('only junk -> no query, empty', antique_recent_items(5), array());
 unset($_COOKIE[ANTIQUE_RECENT_COOKIE]);
 check('no cookie -> no query, empty', antique_recent_items(5), array());
+
+echo "WhatsApp share\n";
+check('title and URL on two lines, %20 not +',
+  antique_whatsapp_share_url('Brass oil lamp', 'https://antiquelion.com/brass-oil-lamp_i42'),
+  'https://wa.me/?text=Brass%20oil%20lamp%0Ahttps%3A%2F%2Fantiquelion.com%2Fbrass-oil-lamp_i42');
+$si = 'පැරණි පිත්තල පහන';
+check('Sinhala title survives encoding round trip',
+  rawurldecode(substr(antique_whatsapp_share_url($si, 'https://x.test/i1'), strlen('https://wa.me/?text='))),
+  $si . "\nhttps://x.test/i1");
+check('Sinhala sent as UTF-8 bytes', strpos(antique_whatsapp_share_url('ප', 'u'), '%E0%B6%B4') !== false, true);
+check('HTML entities and tags in title decoded/stripped',
+  antique_whatsapp_share_url(' <b>Tom &amp; Jerry&#039;s</b> jug ', 'u'),
+  'https://wa.me/?text=Tom%20%26%20Jerry%27s%20jug%0Au');
+check('empty title -> URL only', antique_whatsapp_share_url('', 'https://x.test/i1'), 'https://wa.me/?text=https%3A%2F%2Fx.test%2Fi1');
+$btn = antique_whatsapp_share_button('A "quoted" <title>', 'https://x.test/i1');
+check('button opens in new tab safely', strpos($btn, 'target="_blank" rel="noopener noreferrer"') !== false, true);
+preg_match('/href="([^"]*)"/', $btn, $m);
+check('button href holds only URL-safe characters (quotes and < > & percent-encoded)',
+  (bool)preg_match('#^https://wa\.me/\?text=[A-Za-z0-9%._~-]+$#', isset($m[1]) ? $m[1] : ''), true);
+check('shown on a normal listing', antique_whatsapp_share_visible(0, 0), true);
+check('shown on a reserved listing', antique_whatsapp_share_visible(2, 0), true);
+check('hidden on a sold listing', antique_whatsapp_share_visible(1, 0), false);
+check('hidden in popup (contentOnly) render', antique_whatsapp_share_visible(0, 1), false);
+check('button label', strpos($btn, 'Share on WhatsApp') !== false, true);
+check('no script in button', stripos($btn, '<script') === false && stripos($btn, 'onclick') === false, true);
 
 echo "\n" . ($count - $fails) . "/$count passed\n";
 exit($fails > 0 ? 1 : 0);
