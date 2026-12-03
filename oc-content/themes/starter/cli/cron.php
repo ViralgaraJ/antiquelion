@@ -11,8 +11,10 @@
  */
 
 if (php_sapi_name() !== 'cli') {
+  // Non-zero exit, so a cron line that points at php-cgi (not CLI) fails loudly.
   if (!headers_sent()) { http_response_code(403); }
-  exit('Forbidden');
+  echo 'Forbidden: run with PHP CLI';
+  exit(1);
 }
 
 define('ABS_PATH', str_replace('\\', '/', dirname(__DIR__, 4)) . '/');

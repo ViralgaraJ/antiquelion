@@ -89,4 +89,5 @@ function antique_cron_heartbeat() {
   curl_close($ch);
   osc_set_preference('cron_heartbeat_' . ($ok ? 'ok' : 'fail'), time(), 'starter_theme', 'INTEGER');
 }
-osc_add_hook('cron', 'antique_cron_heartbeat', 99);
+// Osclass runs hook priorities 0-10 only (Plugins::runHook), so 10 = last; the other cron jobs use 1 or the default 5.
+osc_add_hook('cron', 'antique_cron_heartbeat', 10);

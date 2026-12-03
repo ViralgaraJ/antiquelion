@@ -13,7 +13,9 @@ $THEME = ABS_PATH . 'oc-content/themes/starter/';
 
 /* ---------- Minimal Osclass stand-ins ---------- */
 $GLOBALS['prefs'] = array();
-function osc_add_hook() {}
+// Records hooks like Plugins::addHook (default priority 5), so tests can check what Osclass will run.
+$GLOBALS['hooks'] = array();
+function osc_add_hook($hook, $fn, $priority = 5) { $GLOBALS['hooks'][$hook][$priority][] = $fn; }
 function osc_add_filter() {}
 function osc_add_route() {}
 function osc_run_hook() {}
@@ -66,6 +68,17 @@ check('heartbeat due: CLI 30 s after last ping waits', antique_heartbeat_due(tru
 check('heartbeat due: CLI 59 s after last ping waits', antique_heartbeat_due(true, 1000000, 1000059), false);
 check('heartbeat due: CLI 60 s after last ping pings', antique_heartbeat_due(true, 1000000, 1000060), true);
 check('heartbeat due: clock moved back pings', antique_heartbeat_due(true, 1000100, 1000000), true);
+// Plugins::runHook only runs priorities 0-10 (Osclass 8.3.1); a hook at 99 is stored but never called.
+function osclass_hook_run_order($hook) {
+  $order = array();
+  for ($p = 0; $p <= 10; $p++) {
+    if (isset($GLOBALS['hooks'][$hook][$p])) { $order = array_merge($order, $GLOBALS['hooks'][$hook][$p]); }
+  }
+  return $order;
+}
+$cron_order = osclass_hook_run_order('cron');
+check('heartbeat hook: registered on cron at a priority Osclass runs (0-10)', in_array('antique_cron_heartbeat', $cron_order, true), true);
+check('heartbeat hook: runs after the other loaded cron jobs', count($cron_order) > 1 && end($cron_order) === 'antique_cron_heartbeat', true);
 
 echo "PayHere\n";
 // Fake values only. Never put real PayHere credentials in tests: this file is public on GitHub.
