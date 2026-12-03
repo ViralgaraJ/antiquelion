@@ -209,6 +209,15 @@ function antique_integrations_admin_actions() {
       if ($secret !== '') { osc_set_preference('google_client_secret', $secret, 'starter_theme'); }
       osc_add_flash_ok_message(__('Google sign-in settings saved.', 'starter'), 'admin');
       break;
+    case 'monitor':
+      $hb = trim((string)Params::getParam('cron_heartbeat_url', false, false));
+      if ($hb !== '' && antique_heartbeat_url_ok($hb) === '') {
+        osc_add_flash_error_message(__('The heartbeat address must start with https:// and be a full URL. Nothing was saved.', 'starter'), 'admin');
+        break;
+      }
+      osc_set_preference('cron_heartbeat_url', $hb, 'starter_theme');
+      osc_add_flash_ok_message($hb === '' ? __('Heartbeat turned off.', 'starter') : __('Heartbeat address saved. The next server cron run will ping it.', 'starter'), 'admin');
+      break;
     case 'push':
       osc_set_preference('push_enabled', Params::getParam('push_enabled') ? '1' : '0', 'starter_theme');
       osc_add_flash_ok_message(__('Notification settings saved.', 'starter'), 'admin');

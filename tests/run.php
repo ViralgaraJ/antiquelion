@@ -40,6 +40,7 @@ require $THEME . 'inc.assets.php';
 require $THEME . 'inc.stats.php';
 require $THEME . 'inc.recent.php';
 require $THEME . 'inc.share.php';
+require $THEME . 'inc.cron.php';
 
 /* ---------- Tiny test runner ---------- */
 $fails = 0; $count = 0;
@@ -50,6 +51,14 @@ function check($name, $actual, $expected) {
   $fails++;
   echo "  FAIL $name\n       expected: " . var_export($expected, true) . "\n       actual:   " . var_export($actual, true) . "\n";
 }
+
+echo "Cron heartbeat\n";
+check('heartbeat URL: https accepted', antique_heartbeat_url_ok(' https://hc-ping.com/abc-123 '), 'https://hc-ping.com/abc-123');
+check('heartbeat URL: http refused', antique_heartbeat_url_ok('http://hc-ping.com/abc'), '');
+check('heartbeat URL: other schemes refused', antique_heartbeat_url_ok('file:///etc/passwd'), '');
+check('heartbeat URL: credentials in URL refused', antique_heartbeat_url_ok('https://u:p@hc-ping.com/abc'), '');
+check('heartbeat URL: not a URL refused', antique_heartbeat_url_ok('hc-ping.com/abc'), '');
+check('heartbeat URL: empty is off', antique_heartbeat_url_ok(''), '');
 
 echo "PayHere\n";
 // Fake values only. Never put real PayHere credentials in tests: this file is public on GitHub.

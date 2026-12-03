@@ -92,6 +92,27 @@
     <button type="submit" class="alin-btn"><?php _e('Save', 'starter'); ?></button>
   </form>
 
+  <!-- Monitoring -->
+  <?php
+    $al_hb = antique_heartbeat_url();
+    $al_hb_ok = (int)osc_get_preference('cron_heartbeat_ok', 'starter_theme');
+    $al_hb_fail = (int)osc_get_preference('cron_heartbeat_fail', 'starter_theme');
+    $al_cron = (int)osc_get_preference('cron_seen', 'starter_theme');
+  ?>
+  <form method="post" action="<?php echo osc_esc_html($al_action); ?>" class="alin-card">
+    <?php echo $al_hidden('monitor'); ?>
+    <h3><?php _e('Cron heartbeat', 'starter'); ?>
+      <span class="alin-tag<?php echo $al_hb !== '' ? ' is-ok' : ''; ?>"><?php echo $al_hb !== '' ? __('On', 'starter') : __('Off', 'starter'); ?></span></h3>
+    <p class="alin-meta"><?php _e('After every server cron run (auctions, offers, emails) the site requests this address. Create a heartbeat monitor (UptimeRobot "Heartbeat" or Healthchecks.io) and paste its ping URL here; the monitor alerts you when the pings stop. Leave empty to turn it off.', 'starter'); ?></p>
+    <p class="alin-meta">
+      <?php echo $al_cron ? sprintf(__('Last server cron run: %s.', 'starter'), osc_esc_html(date('Y-m-d H:i:s', $al_cron))) : __('No server cron run seen yet.', 'starter'); ?>
+      <?php if ($al_hb_ok) { echo ' ' . sprintf(__('Last ping OK: %s.', 'starter'), osc_esc_html(date('Y-m-d H:i:s', $al_hb_ok))); } ?>
+      <?php if ($al_hb_fail > $al_hb_ok) { echo ' <strong style="color:#B42318">' . sprintf(__('Last ping failed: %s.', 'starter'), osc_esc_html(date('Y-m-d H:i:s', $al_hb_fail))) . '</strong>'; } ?>
+    </p>
+    <label><strong><?php _e('Heartbeat URL', 'starter'); ?></strong><input type="text" name="cron_heartbeat_url" value="<?php echo osc_esc_html($al_hb); ?>" placeholder="https://heartbeat.uptimerobot.com/..." autocomplete="off" /></label>
+    <button type="submit" class="alin-btn"><?php _e('Save', 'starter'); ?></button>
+  </form>
+
   <!-- Push -->
   <div class="alin-card">
     <h3><?php _e('App install and notifications', 'starter'); ?>

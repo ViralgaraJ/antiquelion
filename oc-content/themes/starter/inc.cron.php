@@ -35,3 +35,39 @@ function antique_job_due($name, $every) {
   osc_set_preference($key, time(), 'starter_theme', 'INTEGER');
   return true;
 }
+
+/* ---------- Heartbeat: tells an outside monitor the server cron is running ---------- */
+
+/** The heartbeat URL if it is a plain https address, else ''. */
+function antique_heartbeat_url_ok($url) {
+  $url = trim((string)$url);
+  if ($url === '' || strlen($url) > 500 || !filter_var($url, FILTER_VALIDATE_URL)) { return ''; }
+  $parts = parse_url($url);
+  if (!isset($parts['scheme'], $parts['host']) || strtolower($parts['scheme']) !== 'https' || isset($parts['user']) || isset($parts['pass'])) { return ''; }
+  return $url;
+}
+
+function antique_heartbeat_url() {
+  return antique_heartbeat_url_ok(osc_get_preference('cron_heartbeat_url', 'starter_theme'));
+}
+
+/**
+ * Runs last on every server cron request, so a job that dies before it means no ping
+ * and the monitor alerts. Short timeouts: the monitor being slow must not hold the jobs.
+ */
+function antique_cron_heartbeat() {
+  $url = antique_heartbeat_url();
+  if ($url === '' || !antique_cron_request() || !function_exists('curl_init')) { return; }
+  $ch = curl_init($url);
+  curl_setopt_array($ch, array(
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CONNECTTIMEOUT => 3,
+    CURLOPT_TIMEOUT => 5,
+    CURLOPT_USERAGENT => 'AntiqueLion-cron'
+  ));
+  curl_exec($ch);
+  $ok = curl_errno($ch) === 0 && (int)curl_getinfo($ch, CURLINFO_HTTP_CODE) < 400;
+  curl_close($ch);
+  osc_set_preference('cron_heartbeat_' . ($ok ? 'ok' : 'fail'), time(), 'starter_theme', 'INTEGER');
+}
+osc_add_hook('cron', 'antique_cron_heartbeat', 99);
