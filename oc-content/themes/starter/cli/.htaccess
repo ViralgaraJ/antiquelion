@@ -1,0 +1,7 @@
+# Server cron script, run only from PHP CLI (ANTIQUE-15). Never served over the web.
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Deny from all
+</IfModule>
