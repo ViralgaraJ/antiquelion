@@ -195,6 +195,8 @@
           <?php if (!$is_owner && $content_only == 0) { echo antique_offer_box(osc_item()); } ?>
         <?php } ?>
 
+        <?php if ($content_only == 0) { ?><div class="al-share-row"><?php echo antique_whatsapp_share_button(osc_item_title(), osc_item_url()); ?></div><?php } ?>
+
         <ul class="al-meta">
           <?php if ($item_loc <> '') { ?>
             <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><?php echo osc_esc_html($item_loc); ?></li>

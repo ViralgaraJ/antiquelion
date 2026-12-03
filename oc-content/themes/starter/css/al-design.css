@@ -947,6 +947,8 @@ h1, h2, h3, .al-display {
 .al-btn-danger:hover { background: #FEF3F2; border-color: var(--al-danger); }
 .al-btn-whatsapp { background: #128C7E; color: #FFFFFF !important; }
 .al-btn-whatsapp:hover { background: #0E6F64; }
+.al-share-row { margin: 12px 0 4px; }
+.al-share-whatsapp { display: inline-flex; align-items: center; gap: 8px; }
 /* custom-home.css forces a:hover/a:focus to gold with !important (0,1,1);
    restate each filled button's text colour at (0,2,0) so it stays readable */
 .al-btn-gilt:hover, .al-btn-gilt:focus { color: var(--al-ink) !important; }
