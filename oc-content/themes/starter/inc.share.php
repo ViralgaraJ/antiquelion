@@ -14,6 +14,11 @@ function antique_whatsapp_share_url($title, $url) {
   return 'https://wa.me/?text=' . rawurlencode($text);
 }
 
+/** Show the share button? Not in popup (contentOnly) renders and not once the item is sold (i_sold = 1). */
+function antique_whatsapp_share_visible($sold, $content_only) {
+  return (int)$content_only === 0 && (int)$sold !== 1;
+}
+
 /** "Share on WhatsApp" button for the item page. */
 function antique_whatsapp_share_button($title, $url) {
   $href = antique_whatsapp_share_url($title, $url);

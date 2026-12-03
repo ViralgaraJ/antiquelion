@@ -195,7 +195,13 @@
           <?php if (!$is_owner && $content_only == 0) { echo antique_offer_box(osc_item()); } ?>
         <?php } ?>
 
-        <?php if ($content_only == 0) { ?><div class="al-share-row"><?php echo antique_whatsapp_share_button(osc_item_title(), osc_item_url()); ?></div><?php } ?>
+        <?php
+          // Below the price. Auctions have no price here: their price is the bidding box
+          // (antique_bids on item_sidebar_top), so the row goes after that hook instead.
+          $al_share = antique_whatsapp_share_visible($item_extra['i_sold'], $content_only)
+            ? '<div class="al-share-row">' . antique_whatsapp_share_button(osc_item_title(), osc_item_url()) . '</div>' : '';
+          if (!$al_auction) { echo $al_share; }
+        ?>
 
         <ul class="al-meta">
           <?php if ($item_loc <> '') { ?>
@@ -210,6 +216,7 @@
 
       <?php if ($content_only == 0) { ?>
         <?php osc_run_hook('item_sidebar_top'); ?>
+        <?php if ($al_auction) { echo $al_share; } ?>
         <?php echo starter_banner('item_sidebar'); ?>
 
         <?php if ($is_owner) { ?>

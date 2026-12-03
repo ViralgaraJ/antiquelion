@@ -179,7 +179,13 @@ check('HTML entities and tags in title decoded/stripped',
 check('empty title -> URL only', antique_whatsapp_share_url('', 'https://x.test/i1'), 'https://wa.me/?text=https%3A%2F%2Fx.test%2Fi1');
 $btn = antique_whatsapp_share_button('A "quoted" <title>', 'https://x.test/i1');
 check('button opens in new tab safely', strpos($btn, 'target="_blank" rel="noopener noreferrer"') !== false, true);
-check('button href is HTML-escaped (no raw quote breaks attribute)', strpos($btn, 'href="https://wa.me/?text=A%20%22quoted%22') !== false, true);
+preg_match('/href="([^"]*)"/', $btn, $m);
+check('button href holds only URL-safe characters (quotes and < > & percent-encoded)',
+  (bool)preg_match('#^https://wa\.me/\?text=[A-Za-z0-9%._~-]+$#', isset($m[1]) ? $m[1] : ''), true);
+check('shown on a normal listing', antique_whatsapp_share_visible(0, 0), true);
+check('shown on a reserved listing', antique_whatsapp_share_visible(2, 0), true);
+check('hidden on a sold listing', antique_whatsapp_share_visible(1, 0), false);
+check('hidden in popup (contentOnly) render', antique_whatsapp_share_visible(0, 1), false);
 check('button label', strpos($btn, 'Share on WhatsApp') !== false, true);
 check('no script in button', stripos($btn, '<script') === false && stripos($btn, 'onclick') === false, true);
 
