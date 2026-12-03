@@ -27,12 +27,12 @@ Buyers contact sellers and pay off-site; the site earns from seller-paid promoti
 cp config-sample.php config.php          # first time; local values in README
 sudo /Applications/XAMPP/xamppfiles/xampp startmysql   # needs the Mac admin password
 ./dev-server.sh                          # http://localhost:8000  (admin: /oc-admin/)
-php tests/run.php                        # unit tests (75 checks, CLI only)
+php tests/run.php                        # unit tests (81 checks, CLI only)
 ```
 
 CI (`.github/workflows/ci.yml`) runs on every push to `main` and on every PR: `php -l` on the theme, `antique_bids` and `tests` on PHP 8.1/8.2/8.3, `tests/run.php`, and `node --check` on `js/al-*.js` and `js/global.js`.
 
-**Deploy:** push to `main`, then cPanel → Git Version Control → Manage → Pull or Deploy → **Update from Remote**. There is no SSH. Server cron should request `https://antiquelion.com/index.php?page=cron` every minute (verify that it is set up).
+**Deploy:** push to `main`, then cPanel → Git Version Control → Manage → Pull or Deploy → **Update from Remote**. There is no SSH. Server cron runs every minute from PHP CLI (ANTIQUE-15): `/usr/local/bin/php /home/antique1/public_html/oc-content/themes/starter/cli/cron.php >/dev/null 2>&1` (verify the PHP 8.x CLI path; Confluence Environments → Monitoring). It runs the same cron as `index.php?page=cron`; a `curl` of that URL gets the host's bot challenge. Switching from the old curl cron: add the new cron, check that oc-admin → Settings → General → Cron Settings → "Minutely" last run updates (it runs every 5 min), then untick "Automatic cron process" (auto_cron) and delete the curl cron. `oc-content/themes/starter/cli/` is blocked from the web (`.htaccess`); after deploy check `/oc-content/themes/starter/cli/cron.php` returns 403.
 
 ## Conventions (seen in the code)
 
@@ -41,7 +41,7 @@ CI (`.github/workflows/ci.yml`) runs on every push to `main` and on every PR: `p
 - **Settings** are Osclass preferences (`osc_get_preference(..., 'starter')` / `antique_*_setting()`), edited in oc-admin → Theme Setting (Marketplace, Payments, Integrations & security).
 - **AJAX** uses Osclass hooks `ajax_al_<name>` (`osc_ajax_hook_url('al_<name>')`). Read input with `Params::getParam()`, cast IDs with `(int)`, escape with `dao->escapeStr()`.
 - **Mail** goes through `antique_mail()` (`inc.mail.php`). Its optional `$topic` arg respects the user's email opt-outs (`inc.notify.php`) and also queues a push.
-- **Background jobs** hook Osclass `cron` (`index.php?page=cron`), gated by `antique_job_due()` (`inc.cron.php`). `init` does not fire on the cron request.
+- **Background jobs** hook Osclass `cron` (run by `cli/cron.php` or `index.php?page=cron`), gated by `antique_job_due()` (`inc.cron.php`). `init` does not fire on the cron request.
 - **Theme routes** need the regex suffix `/?(?:\?.*)?$` and must use `antique_route_url()` for query args, because Osclass route matching includes the query string.
 - **CSS:** `inc.assets.php` bundles and minifies the theme CSS into the git-ignored `oc-content/uploads/cache/`. Add CSS files there, not as separate `<link>` tags.
 - Commit messages: plain English, imperative ("Add …", "Fix …"). New work goes on a branch named `ANTIQUE-<n>-<slug>`, not straight to `main`.
@@ -56,5 +56,5 @@ CI (`.github/workflows/ci.yml`) runs on every push to `main` and on every PR: `p
 - Item pages are **not** LiteSpeed page-cached (checked 2026-11-28: no `x-litespeed-cache` header, PHP sends `Cache-Control: no-store`). Per-visitor cookies depend on this: Recently viewed (`al_recent`), currency and geo. Before turning on LSCache or adding cache rules to the root `.htaccess`, vary on those cookies or keep item pages uncached. (ANTIQUE-10)
 - `oc-content/uploads/` files are partly tracked. An e2e test that uploads photos can overwrite them (restore with `git checkout`).
 - Local admin testing needs a temporary `oc_t_admin` row. Delete it afterwards.
-- **Monitoring** (ANTIQUE-14, details on Confluence Environments): UptimeRobot keyword checks on live pages and a cron heartbeat. The theme pings the URL in Integrations & security → Cron heartbeat after each `page=cron` run (hook priority 99, so a job that dies means no ping). Pause the monitors before maintenance or a long deploy. Changing the words the keyword checks look for (home page title/heading) trips the alert.
+- **Monitoring** (ANTIQUE-14, details on Confluence Environments): UptimeRobot keyword checks on live pages and a cron heartbeat. The theme pings the URL in Integrations & security → Cron heartbeat after each CLI cron run (`cli/cron.php` only, at most once per 60 s; never from `page=cron`, visitors, bots or auto_cron; hook priority 99, so a job that dies means no ping). Pause the monitors before maintenance or a long deploy. Changing the words the keyword checks look for (home page title/heading) trips the alert.
 - `origin/staging` is far behind `main`, and a staging copy at a `staging-*.antiquelion.com` subdomain may exist. (verify: is staging still used? Payments are tested on live in PayHere sandbox mode, limited by the `pay_testers` setting.)

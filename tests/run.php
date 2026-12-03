@@ -59,6 +59,13 @@ check('heartbeat URL: other schemes refused', antique_heartbeat_url_ok('file:///
 check('heartbeat URL: credentials in URL refused', antique_heartbeat_url_ok('https://u:p@hc-ping.com/abc'), '');
 check('heartbeat URL: not a URL refused', antique_heartbeat_url_ok('hc-ping.com/abc'), '');
 check('heartbeat URL: empty is off', antique_heartbeat_url_ok(''), '');
+// Only the CLI cron (cli/cron.php) pings, at most once per 60 s (ANTIQUE-15).
+check('heartbeat due: web page=cron never pings', antique_heartbeat_due(false, 0, 1000000), false);
+check('heartbeat due: CLI first run pings', antique_heartbeat_due(true, 0, 1000000), true);
+check('heartbeat due: CLI 30 s after last ping waits', antique_heartbeat_due(true, 1000000, 1000030), false);
+check('heartbeat due: CLI 59 s after last ping waits', antique_heartbeat_due(true, 1000000, 1000059), false);
+check('heartbeat due: CLI 60 s after last ping pings', antique_heartbeat_due(true, 1000000, 1000060), true);
+check('heartbeat due: clock moved back pings', antique_heartbeat_due(true, 1000100, 1000000), true);
 
 echo "PayHere\n";
 // Fake values only. Never put real PayHere credentials in tests: this file is public on GitHub.

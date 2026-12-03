@@ -13,9 +13,10 @@ $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $decoded = rawurldecode($path);
 
 // Same as the server rules: the .htaccess in uploads/al-private (private files),
-// docs/.htaccess, .github/.htaccess, tests/.htaccess and the root snippet in
+// docs/.htaccess, .github/.htaccess, tests/.htaccess, themes/starter/cli/.htaccess
+// (server cron script) and the root snippet in
 // docs/server/root-htaccess-snippet.conf (developer files).
-$denied_dirs = array('/oc-content/uploads/al-private/', '/docs/', '/.github/', '/tests/', '/.git/', '/_local_tools/');
+$denied_dirs = array('/oc-content/uploads/al-private/', '/docs/', '/.github/', '/tests/', '/.git/', '/_local_tools/', '/oc-content/themes/starter/cli/');
 foreach ($denied_dirs as $dir) {
     if (strpos($decoded, $dir) === 0 || $decoded === rtrim($dir, '/')) {
         http_response_code(403);

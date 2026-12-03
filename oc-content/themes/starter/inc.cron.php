@@ -51,13 +51,32 @@ function antique_heartbeat_url() {
   return antique_heartbeat_url_ok(osc_get_preference('cron_heartbeat_url', 'starter_theme'));
 }
 
+/** True when the cron run started by cli/cron.php (the real server cron) is in progress. */
+function antique_cron_cli() {
+  return defined('ANTIQUE_CRON_CLI') && PHP_SAPI === 'cli';
+}
+
 /**
- * Runs last on every server cron request, so a job that dies before it means no ping
+ * Should this cron run ping the monitor? Only the CLI cron counts: index.php?page=cron is
+ * public, and Osclass auto_cron requests it on page loads, so pings from there would keep
+ * the monitor green while the server cron is dead. At most once per 60 s.
+ */
+function antique_heartbeat_due($from_cli, $last_ping, $now) {
+  if (!$from_cli) { return false; }
+  $since = (int)$now - (int)$last_ping;
+  return $since >= 60 || $since < 0;
+}
+
+/**
+ * Runs last on every CLI cron run, so a job that dies before it means no ping
  * and the monitor alerts. Short timeouts: the monitor being slow must not hold the jobs.
  */
 function antique_cron_heartbeat() {
   $url = antique_heartbeat_url();
-  if ($url === '' || !antique_cron_request() || !function_exists('curl_init')) { return; }
+  if ($url === '' || !function_exists('curl_init')) { return; }
+  $now = time();
+  if (!antique_heartbeat_due(antique_cron_cli(), (int)osc_get_preference('cron_heartbeat_sent', 'starter_theme'), $now)) { return; }
+  osc_set_preference('cron_heartbeat_sent', $now, 'starter_theme', 'INTEGER');
   $ch = curl_init($url);
   curl_setopt_array($ch, array(
     CURLOPT_RETURNTRANSFER => true,
