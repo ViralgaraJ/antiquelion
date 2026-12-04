@@ -27,7 +27,7 @@ Buyers contact sellers and pay off-site; the site earns from seller-paid promoti
 cp config-sample.php config.php          # first time; local values in README
 sudo /Applications/XAMPP/xamppfiles/xampp startmysql   # needs the Mac admin password
 ./dev-server.sh                          # http://localhost:8000  (admin: /oc-admin/)
-php tests/run.php                        # unit tests (81 checks, CLI only)
+php tests/run.php                        # unit tests (83 checks, CLI only)
 ```
 
 CI (`.github/workflows/ci.yml`) runs on every push to `main` and on every PR: `php -l` on the theme, `antique_bids` and `tests` on PHP 8.1/8.2/8.3, `tests/run.php`, and `node --check` on `js/al-*.js` and `js/global.js`.
@@ -56,5 +56,6 @@ CI (`.github/workflows/ci.yml`) runs on every push to `main` and on every PR: `p
 - Item pages are **not** LiteSpeed page-cached (checked 2026-11-28: no `x-litespeed-cache` header, PHP sends `Cache-Control: no-store`). Per-visitor cookies depend on this: Recently viewed (`al_recent`), currency and geo. Before turning on LSCache or adding cache rules to the root `.htaccess`, vary on those cookies or keep item pages uncached. (ANTIQUE-10)
 - `oc-content/uploads/` files are partly tracked. An e2e test that uploads photos can overwrite them (restore with `git checkout`).
 - Local admin testing needs a temporary `oc_t_admin` row. Delete it afterwards.
-- **Monitoring** (ANTIQUE-14, details on Confluence Environments): UptimeRobot keyword checks on live pages and a cron heartbeat. The theme pings the URL in Integrations & security → Cron heartbeat after each CLI cron run (`cli/cron.php` only, at most once per 60 s; never from `page=cron`, visitors, bots or auto_cron; hook priority 10, the last one Osclass runs (it runs 0-10 only), so a job that dies means no ping). Pause the monitors before maintenance or a long deploy. Changing the words the keyword checks look for (home page title/heading) trips the alert.
+- **Monitoring** (ANTIQUE-14, details on Confluence Environments): UptimeRobot keyword checks on live pages and a cron heartbeat. The theme pings the URL in Integrations & security → Cron heartbeat after each CLI cron run (`cli/cron.php` only, at most once per 60 s; never from `page=cron`, visitors, bots or auto_cron; hook priority 10, the last one Osclass runs (it runs 0-10 only), so a job that dies means no ping). Pause the monitors before maintenance or a long deploy.
+- **The UptimeRobot keyword monitors look for "Categories"** on the home page (`/`) and the search page (`/search/`). They alert when the word is missing, which is how they tell the real page from the host's bot-challenge page. If you rename, remove or translate "Categories" on either page, or move it behind JS, the alert fires. Update the monitors (and Confluence Environments) in the same deploy. (ANTIQUE-14)
 - `origin/staging` is far behind `main`, and a staging copy at a `staging-*.antiquelion.com` subdomain may exist. (verify: is staging still used? Payments are tested on live in PayHere sandbox mode, limited by the `pay_testers` setting.)
